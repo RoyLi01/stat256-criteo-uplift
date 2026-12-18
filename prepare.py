@@ -33,7 +33,7 @@ def prepare():
     reader = csv.open_csv(archive, read_options=csv.ReadOptions(block_size=8 << 20),
                           convert_options=csv.ConvertOptions(column_types={c: pa.float32() for c in COLUMNS}))
     assert reader.schema.names == COLUMNS
-    # 文件按组排列，先从全部行生成随机排列，再写入各自的位置。
+    # The source groups rows by treatment. Shuffle all row positions before writing each batch.
     order = np.random.default_rng(SEED).permutation(N).astype('int32')
     path = DATA / 'sample.npy'
     tmp = DATA / 'sample.tmp.npy'

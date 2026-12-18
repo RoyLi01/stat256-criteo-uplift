@@ -2,7 +2,7 @@
 
 **Ruoyang Li · STAT 256 · Recording script**
 
-主报告第 1–22 页，共 2,580 个英文词，按每分钟约 120 词并留出翻页和指图时间，预计 23:00。只朗读英文正文。第 23–25 页供答疑和查阅文献。
+Slides 1–22 contain about 2,580 spoken words. At 120 words per minute, allow about 23 minutes including pauses and slide changes. Skip the italicized speaker cues when recording. Slides 23–25 are for questions and references.
 
 ## 1. Opening
 
@@ -12,7 +12,7 @@ Hello, I'm Ruoyang Li. Suppose an advertiser can reach only a fraction of its po
 
 I studied that question using Criteo's randomized advertising experiments. I'll show why the answer depends on how many people the advertiser can include in the campaign.
 
-*排练提示（不朗读）　开场先问一个预算决策问题，停顿一下再引出实验数据。*
+*Speaker cue — Open with the budget question. Pause before introducing the experiment.*
 
 ## 2. Who should get the available advertising slots?
 
@@ -24,7 +24,7 @@ I want to know how many additional people would visit if we changed which names 
 
 I'll first introduce the experiment. Then I'll explain how to evaluate a policy that the advertiser never actually ran. Finally, I'll compare the policies at twenty percent coverage and see what changes when we cut the number of slots in half.
 
-*排练提示（不朗读）　把总人数和名额说清楚，后面始终以十万名候选用户为分母。*
+*Speaker cue — State the population size and the number of slots. Keep the denominator at 100,000 candidates throughout.*
 
 ## 3. Part I. The experiment
 
@@ -32,7 +32,7 @@ I'll first introduce the experiment. Then I'll explain how to evaluate a policy 
 
 Before looking at the data, let's consider a small example. It will give us two different ways to define a good customer for a campaign.
 
-*排练提示（不朗读）　这一页只作过渡。*
+*Speaker cue — Use this slide as a brief transition.*
 
 ## 4. A likely visitor may need little encouragement
 
@@ -46,7 +46,7 @@ Now look one column to the left. Three hundred people in group A would have visi
 
 For group B, the count changes from fifty to a hundred and twenty. That's seventy additional visitors. We gain fifty more people by selecting the group that looked less promising under the first criterion. The challenge with real data is that we never observe both outcomes for the same person.
 
-*排练提示（不朗读）　这是教学例子。先看投放后概率，再看两列之差。*
+*Speaker cue — Introduce this as a hypothetical example. Compare the treated probabilities first, then the differences between the two columns.*
 
 ## 5. What Criteo randomized
 
@@ -60,7 +60,7 @@ Only about three point six percent of eligible users in my test sample actually 
 
 I keep users in their assigned groups. My primary outcome is whether they visited within two weeks. I also look at conversions, and I use only the twelve baseline features to decide whom to select.
 
-*排练提示（不朗读）　指向 T 和 D，强调进入竞价和实际看到广告是不同事件。*
+*Speaker cue — Point to T and D. Explain why auction eligibility and seeing an ad are separate events.*
 
 ## 6. The unadjusted intention-to-treat comparison
 
@@ -74,7 +74,7 @@ The conversion difference is much smaller, about a tenth of a percentage point. 
 
 These averages tell us what happened across the two arms. But to allocate a limited number of slots, we need to know how the effect varies across users.
 
-*排练提示（不朗读）　先读访问率这一行。pp 指百分点，避免读成相对百分比。*
+*Speaker cue — Start with the visit rate. Read “pp” as “percentage points” to distinguish the absolute change from a relative change.*
 
 ## 7. Identification in the pooled release
 
@@ -86,7 +86,7 @@ To identify this effect, I assume comparable potential outcomes across assignmen
 
 Why discuss these assumptions if the experiments were randomized? The public file combines multiple campaigns, and I can't see their identifiers. The largest standardized feature difference is about five hundredths of a standard deviation. That's small, but some differences repeat across the splits. I'll return to how much they matter when I compare the raw and adjusted estimates.
 
-*排练提示（不朗读）　读出条件平均效应，提醒听众原始实验和合并数据的区别。*
+*Speaker cue — State the conditional average treatment effect and distinguish the original experiments from the pooled dataset.*
 
 ## 8. Part II. Targeting rules
 
@@ -94,7 +94,7 @@ Why discuss these assumptions if the experiments were randomized? The public fil
 
 We now have a treatment the advertiser can control and an outcome we can measure. The next step is to turn an estimated effect into a decision and evaluate that decision on fresh users.
 
-*排练提示（不朗读）　从因果识别过渡到如何用历史实验评估新策略。*
+*Speaker cue — Move from the identification assumptions to evaluating new policies with historical experimental data.*
 
 ## 9. Two rankings
 
@@ -106,7 +106,7 @@ The second score subtracts an estimate of what would happen under exclusion. Und
 
 If all slots have the same cost, the ranking argument is simple. Whenever somebody outside the list has a higher true effect than somebody inside, swapping them increases expected visits. We don't know those true effects, so the empirical question is whether the estimated ranking makes better swaps.
 
-*排练提示（不朗读）　指向 m1，再加上 m0。用刚才的 A、B 两组帮助理解。*
+*Speaker cue — Point to m1, then bring in m0. Refer back to groups A and B.*
 
 ## 10. Three models
 
@@ -120,7 +120,7 @@ The causal forest looks for splits that separate users with different treatment 
 
 TARNet is a neural network. Both arms share the first layers, and then each arm has its own output. Each training user contributes a loss only to the output for their assigned arm. Once the model is trained, I can compute both outputs for a new user and take their difference.
 
-*排练提示（不朗读）　依次说明分别训练、因果分裂、共享表示。无需展开超参数。*
+*Speaker cue — Explain separate models, causal splits, and shared representations in turn. Skip the hyperparameters.*
 
 ## 11. Validation and test samples
 
@@ -134,7 +134,7 @@ At that quota, TARNet had the highest estimated gain on validation, about seven 
 
 Let me explain how I calculated these gains from a historical experiment.
 
-*排练提示（不朗读）　说明如何在看测试集策略价值之前确定模型，区分 60/20/20 和投放比例。*
+*Speaker cue — Explain how the model was chosen before inspecting test results. Distinguish the 60/20/20 data split from the targeting quota.*
 
 ## 12. The AIPW evaluation score
 
@@ -148,7 +148,7 @@ The public release has an eligibility share of about eighty-five percent. That m
 
 Every ranking is evaluated using the same score. A model can't win simply by predicting a larger effect for its own favorite users.
 
-*排练提示（不朗读）　按预测差、投放组残差、对照组残差三段讲公式，别逐项念符号。*
+*Speaker cue — Explain the formula in three parts — the predicted difference, the treated residual, and the control residual. Use words instead of reading each symbol.*
 
 ## 13. Paired policy evaluation
 
@@ -162,7 +162,7 @@ Now look at the second equation. Suppose two policies both select me. My contrib
 
 This also explains why I calculate uncertainty from paired differences. The two estimates share the same people, and treating them as independent would lose that information.
 
-*排练提示（不朗读）　强调分母为所有候选人。指向 A 减 B，为后面的名单分析铺垫。*
+*Speaker cue — Emphasize that the denominator includes all candidates. Point to A minus B to introduce the later comparison of selected users.*
 
 ## 14. Part III. Results
 
@@ -170,7 +170,7 @@ This also explains why I calculate uncertainty from paired differences. The two 
 
 Let's open the test sample. I'll first check whether the scores separate groups with different effects. Then I'll ask whether the separation is valuable enough to improve on the existing response model.
 
-*排练提示（不朗读）　过渡到测试集，之后各页均是独立测试结果。*
+*Speaker cue — Introduce the held-out test sample. The remaining results come from this sample.*
 
 ## 15. Visit lift by score decile
 
@@ -182,7 +182,7 @@ The first group stands out. Eligibility increases its estimated visit rate by ab
 
 So the model can identify a particularly responsive group. But we still need to ask whether a conventional prediction model would have found many of those same people. That's what the next table tests.
 
-*排练提示（不朗读）　指向左边第一个点和第二个点，说明图中是测试集估计值。*
+*Speaker cue — Point to the first two dots on the left and explain that they are test-set estimates.*
 
 ## 16. The primary comparison at 20% coverage
 
@@ -196,7 +196,7 @@ But suppose the advertiser already ranks users by predicted visits. That rule ge
 
 The forest actually has the highest point estimate here. Its difference from TARNet is also uncertain. I would be reluctant to claim a particular model architecture won this comparison.
 
-*排练提示（不朗读）　先看最下行，再与前两行比较。明确 508 和 2.5 的基准不同。*
+*Speaker cue — Start with the bottom row, then compare it with the first two. Explain why the gains of 508 and 2.5 use different benchmarks.*
 
 ## 17. The coverage curve
 
@@ -208,7 +208,7 @@ The dotted line is random allocation. Doubling the quota doubles its expected ga
 
 At the far right the curves must meet, because everyone is eligible. The interesting part is on the left, where we have to leave most users out. Let's look more closely at the gap between the two targeted curves.
 
-*排练提示（不朗读）　沿着青色曲线从 10% 走到 20%，再到 100%，注意纵轴为累计新增访客。*
+*Speaker cue — Trace the teal curve from 10% to 20% and then to 100%. The vertical axis shows cumulative additional visitors.*
 
 ## 18. The difference across quotas
 
@@ -222,7 +222,7 @@ I examined several quotas, so these are exploratory comparisons. The intervals a
 
 What I can do is go back to the two lists and examine which users are responsible for that change.
 
-*排练提示（不朗读）　逐一指出零线、10% 的区间和 20% 的区间。这是探索性比较。*
+*Speaker cue — Point out the zero line and the intervals at 10% and 20%. Describe this comparison as exploratory.*
 
 ## 19. The users who change places
 
@@ -236,7 +236,7 @@ Now move to the last column. The TARNet-only group has an estimated lift of thre
 
 At twenty percent, the policies actually exchange more people. But the two groups now have almost the same average effect. That's why the advantage largely disappears. This is a description of the fitted lists, and it can't tell us why any particular person responded.
 
-*排练提示（不朗读）　先解释重叠用户为什么抵消。上面两行看效应差，下面两行做对照。*
+*Speaker cue — Explain why users selected by both policies cancel out. Compare the effects in the top two rows, then use the bottom two rows for context.*
 
 ## 20. Sensitivity to covariate adjustment
 
@@ -250,7 +250,7 @@ In the last column I replace the common eligibility probability with a fitted on
 
 The adjusted comparisons are fairly stable. The absolute gain is more sensitive, and the missing campaign identifiers prevent a complete explanation of that discrepancy.
 
-*排练提示（不朗读）　区分全覆盖绝对值和两策略差值。提醒不能由小的分组预测力证明完全随机。*
+*Speaker cue — Distinguish the absolute gain at full coverage from the difference between policies. Weak predictability of assignment alone cannot establish randomization.*
 
 ## 21. Conversion as a secondary outcome
 
@@ -264,7 +264,7 @@ At ten percent, TARNet has an estimated advantage of about six and a half conver
 
 The file also lacks auction costs and order values. Without those quantities I can't turn the visitor or conversion estimates into a reliable profit figure.
 
-*排练提示（不朗读）　强调没有用购买结果重新挑选人群，网站访问和利润是不同指标。*
+*Speaker cue — Explain that purchases did not affect the ranking. A visit gain does not establish a profit gain.*
 
 ## 22. Conclusion
 
@@ -278,7 +278,7 @@ At ten percent, the users chosen by only one rule have quite different estimated
 
 The practical lesson is to compare policies at the capacity the advertiser actually faces, against the rule it already uses. Thank you.
 
-*排练提示（不朗读）　回到开场，明确是否值得替换原模型。Thank you 后结束录制，后面三页只供答疑。*
+*Speaker cue — Return to the opening question and say whether the evidence supports replacing the existing model. Stop recording after “Thank you.” Reserve the last three slides for questions.*
 
 ## 23. Backup. Double robustness
 
@@ -286,7 +286,7 @@ The practical lesson is to compare policies at the capacity the advertiser actua
 
 Take the conditional expectation of the score with the fitted models held fixed. The residual in each arm has expectation equal to the true conditional mean minus its prediction. Collecting terms gives this product. A correct propensity makes the first factor zero. If both conditional means are correct, the term in braces is zero. That is the double robustness property. Neither condition resolves a failure of exchangeability in the underlying data.
 
-*排练提示（不朗读）　备答。指向乘积结构，并说明模型无法解决未观测混杂。*
+*Speaker cue — For questions about double robustness, point to the product term and explain why the models cannot resolve unmeasured confounding.*
 
 ## 24. Backup. Paired bootstrap
 
@@ -294,7 +294,7 @@ Take the conditional expectation of the score with the fitted models held fixed.
 
 I drew the test users with replacement four hundred and ninety-nine times. For each draw I re-ranked those same users using the frozen scores from both policies, then filled the quotas again. This allows the cutoff to change while preserving the dependence between the two policies. The bootstrap intervals are close to the normal intervals at both quotas. They don't include the variability from fitting new models or any shared shocks within an advertiser's campaign.
 
-*排练提示（不朗读）　备答。强调每次重选名单，但不重新训练模型。*
+*Speaker cue — For questions about the bootstrap, emphasize that each draw selects users again while keeping the fitted models fixed.*
 
 ## 25. Selected references and public data
 
@@ -302,4 +302,4 @@ I drew the test users with replacement four hundred and ninety-nine times. For e
 
 The Criteo paper describes the randomized experiments and the public release. I used its real visit outcomes. The method references cover the two-model approach, causal forests, TARNet, and doubly robust policy evaluation. The archive link leads to the public data used for this project.
 
-*排练提示（不朗读）　备查。题名和数据链接可直接点击，不需要逐条朗读。*
+*Speaker cue — Keep this slide for reference. The titles and data links are clickable, so there is no need to read each entry aloud.*

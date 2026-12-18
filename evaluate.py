@@ -21,7 +21,7 @@ def interval(v, scale=SCALE):
 
 
 def rank(score):
-    # 行在 prepare.py 已随机打乱，同分时保留行序，不看实验标签。
+    # Break ties in the shuffled row order from prepare.py without using treatment or outcome labels.
     order = np.argsort(-score, kind='stable')
     r = np.empty(len(order), dtype='int32')
     r[order] = np.arange(len(order))
@@ -53,7 +53,7 @@ def choose(valid, folder, out):
 
 
 def make_curve(r, phi, t, y, name, outcome):
-    # 累计和一次计算全部覆盖率。随机策略取同等名额下的期望。
+    # Use cumulative sums for all quotas and the expected gain for random selection at each quota.
     n = len(t)
     k = np.rint(n*np.array(BUDGETS)/100).astype(int)
     q = k/n
@@ -100,7 +100,7 @@ def run(n=N):
                 avg, lo, hi = interval(phi[mask], 100)
                 deciles.append(dict(outcome=outcome, policy=name, decile=i+1, users=int(mask.sum()),
                                     prediction=scores[name][mask].mean()*100, effect=avg, lower=lo, upper=hi))
-            # 组间差的标准误由两个不相交的组各自贡献。
+            # The top and bottom deciles are disjoint, so their variances add.
             a, b = phi[group == 0], phi[group == 9]
             diff = (a.mean()-b.mean())*100
             se = np.sqrt(a.var(ddof=1)/len(a)+b.var(ddof=1)/len(b))*100

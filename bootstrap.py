@@ -8,7 +8,7 @@ from evaluate import load_scores, rank, aipw, SCALE
 
 
 def resampled_gain(count, order, signal, k):
-    # 只需计算排名靠前的行。若边界行有多个副本，恰好填满名额。
+    # Use only the top ranks and trim duplicate draws at the cutoff to meet each quota exactly.
     freq = count[order]
     cumulative = np.cumsum(freq)
     if cumulative[-1] < k[-1]:

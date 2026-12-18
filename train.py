@@ -16,7 +16,7 @@ from prepare import N, SEED, ROOT, split, describe
 
 
 def t_learner(train, x, col, out):
-    # 两组单独拟合。投放组概率同时作为普通预测策略的分数。
+    # Fit each arm separately. The treated model also supplies the response ranking.
     for z in [0, 1]:
         a = train[train[:, 12] == z]
         model = lgb.LGBMClassifier(n_estimators=100, learning_rate=0.07, num_leaves=31,
@@ -32,7 +32,7 @@ def t_learner(train, x, col, out):
 
 
 def forest(train, x, out):
-    # 分块拟合以限制 EconML 不放回采样的内存。每棵树都使用 honest splitting。
+    # Fit honest trees in blocks to limit memory use when EconML samples without replacement.
     blocks = min(8, max(1, len(train)//500000))
     trees = 192 // blocks
     pred = np.zeros(len(x))
@@ -44,7 +44,7 @@ def forest(train, x, out):
         model.fit(a[:, :12], a[:, 12], a[:, 14])
         for start in range(0, len(x), 200000):
             batch = x[start:start+200000]
-            # 二元处理和截距仅需解 2x2 的方程。与 model.predict 核对。
+            # Solve the 2x2 system for binary treatment and an intercept, then check against model.predict.
             b, j = model.predict_alpha_and_jac(batch)
             det = j[:, 0, 0]*j[:, 1, 1] - j[:, 0, 1]*j[:, 1, 0]
             if np.min(det) < 1e-10:
@@ -83,7 +83,7 @@ def tarnet(train, x, out):
     for epoch in range(6):
         total = 0
         for idx in torch.randperm(len(y)).split(8192):
-            # 每人只在实际分配到的一侧计算损失。
+            # Only the head for the assigned treatment contributes to each user’s loss.
             logits = model(features[idx]).gather(1, t[idx])
             loss = loss_fn(logits, y[idx])
             optimizer.zero_grad()
