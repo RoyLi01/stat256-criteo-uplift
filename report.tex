@@ -1,0 +1,392 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=0.5in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm}
+\usepackage{newtxtext,newtxmath}
+\renewcommand{\ttdefault}{cmtt}
+\usepackage{microtype,setspace,booktabs,graphicx,caption,placeins}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks,pdfauthor={STAT 256},pdftitle={The Incremental Value of Treatment Effect Targeting in Online Advertising}]{hyperref}
+\usepackage{url}
+\urlstyle{same}
+\graphicspath{{results/paper/}}
+\captionsetup{font=small,labelfont=bf,justification=justified,singlelinecheck=true}
+\captionsetup[table]{position=top,skip=6pt}
+\setlength{\bibsep}{6pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.5em}
+\setlength{\textfloatsep}{15pt plus 3pt minus 3pt}
+\renewcommand{\arraystretch}{1.12}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.1}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\tnote}[1]{\par\smallskip\begin{minipage}{.98\linewidth}\footnotesize\raggedright\emph{Note.} #1\end{minipage}}
+\newcommand{\se}{\operatorname{se}}
+\newcommand{\tar}{\mathrm{TAR}}
+\newcommand{\resp}{\mathrm{R}}
+\newcommand{\gain}{\widehat G}
+\newcommand{\score}{\widehat\Gamma}
+\newcommand{\pp}{\text{ pp}}
+\newcommand{\sci}{100{,}000}
+\raggedbottom
+\title{\vspace{-2.2em}\Large\bfseries The Incremental Value of Treatment Effect Targeting\\[3pt]
+in Online Advertising under Capacity Constraints\\[6pt]
+\large\mdseries Evidence from Randomized Advertising Experiments}
+\author{\normalsize STAT 256 \quad Causal Inference}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-2.5em}
+\begin{abstract}
+\noindent
+How much does ranking users by estimated treatment effects improve advertising outcomes beyond ranking them by predicted response? Using 13,979,592 records from the Criteo Uplift experiments, this study compares five eligibility rules at common coverage quotas. A validation sample selects a two-head neural network (TARNet) from three treatment effect estimators. On an independent test sample, augmented inverse probability weighting estimates that at 20\% coverage, TARNet generates 508.2 additional visitors per 100,000 candidates relative to random eligibility, but only 2.5 relative to response targeting (95\% confidence interval, $-21.9$ to $27.0$). At an exploratory 10\% quota, the latter advantage increases to 79.2 (50.0 to 108.5). A decomposition attributes this difference to the estimated effects among users selected by only one rule. Absolute lift is sensitive to covariate adjustment in the pooled release. The results support testing uplift targeting at tight quotas, while providing little evidence of a benefit from replacing response targeting at 20\% coverage.
+\end{abstract}
+\smallskip
+\noindent\small\textit{Keywords:} heterogeneous treatment effects, uplift modeling, policy evaluation, online experiments, advertising.\normalsize
+\onehalfspacing
+
+\section{Introduction}\label{sec:intro}
+
+An advertiser with a fixed number of bidding opportunities must decide which users to include in a campaign. A response model gives priority to those most likely to visit the advertiser's website if eligible. Many of these users might visit without advertising. An alternative is to estimate how much eligibility changes each user's probability of visiting and rank users by this difference. The economic value of making that distinction depends on who receives the marginal advertising slots.
+
+A randomized experiment can identify an average effect of eligibility while leaving the allocation question unresolved. An average over all users says little about whether an advertiser could obtain most of that effect with a small fraction of its capacity. Even a highly heterogeneous effect need not favor a causal model over a conventional prediction model. If users with high baseline demand also respond strongly to advertising, the two rules may select nearly the same people. When they select different people, the effects in those two sets may still be similar.
+
+This study estimates the incremental value of treatment effect targeting in the public Criteo advertising experiments \citep{diemert2021}. The primary comparison fixes eligibility at 20\% of the candidate population and evaluates a treatment effect rule chosen on a separate validation sample. Two benchmarks address different decisions. Comparison with random assignment measures the return to targeting. Comparison with a model of visits under eligibility measures the additional return to estimating the untreated outcome. The latter comparison is more informative for an advertiser that already scores prospective visitors.
+
+The analysis connects an average intention-to-treat estimate, a test of heterogeneity across predicted effect groups, and an evaluation of feasible policies. It compares a two-model learner, honest causal forests, and a neural network with treatment-specific outputs. All three are evaluated on observed experimental outcomes. A secondary analysis varies the eligibility quota. A further decomposition examines the users on whom the two main policies disagree and quantifies how their contributions change with capacity.
+
+Three results emerge. First, the unadjusted visit difference is 1.041 percentage points, and estimated gains concentrate in the highest score decile. Second, at 20\% coverage most of the advantage over random assignment is already available from a response model. Third, at 10\% coverage the neural rule selects a group with lower baseline demand and higher estimated lift than the group it displaces. The evidence for a gain at this tighter quota is exploratory. No single architecture dominates throughout the range of quotas.
+
+\section{Background and related literature}\label{sec:background}
+
+\subsection{Advertising experiments and selection into exposure}
+
+The potential outcomes framework distinguishes an intervention from the observed outcome following that intervention \citep{rubin1974}. In advertising, this distinction applies at two stages. A platform first assigns a user to an eligible or excluded arm. Delivery then depends on auction outcomes and browsing opportunities. Conditioning on a delivered impression can induce selection even when eligibility was randomized. In large Facebook field experiments, \citet{gordon2019} document substantial discrepancies between experimental estimates and estimates obtained from observational comparisons.
+
+The intervention studied here is access to the advertiser's bidding process. Its effect incorporates the likelihood of receiving an impression under the historical delivery mechanism. A platform can implement a rule for admitting users to that process before an auction occurs. Thus the intention-to-treat effect corresponds to the decision the proposed policy controls. An estimate of the effect of receiving an impression would require a separate identification argument.
+
+\subsection{Heterogeneous effects and policy learning}
+
+A two-model estimator learns separate conditional means in the treatment and control arms \citep{kunzel2019}. Causal forests instead seek splits that distinguish treatment effects and can separate the observations used to construct a partition from those used to estimate effects within leaves \citep{wager2018}. Neural architectures can share representations across arms while retaining distinct functions for each potential outcome \citep{shalit2017}. These approaches borrow information across observations in different ways. The 85:15 allocation in the Criteo release makes estimation of the smaller control arm especially relevant.
+
+In policy learning the objective is the expected outcome under a feasible decision rule \citep{kitagawa2018,athey2021}. This objective differs from both classification accuracy and the mean squared error of a treatment effect estimate. For a fixed quota, any strictly increasing transformation of an estimated effect preserves the chosen set. Conversely, a small change in model fit near the cutoff can change the policy even if aggregate prediction accuracy barely moves. Evaluating the choices directly therefore complements measuring calibration.
+
+\citet[Section~5.2]{diemert2021} compare uplift methods using real visit outcomes and study the sample size needed to distinguish rankings. The present analysis adapts that empirical design to fixed quotas and a common response benchmark. It extends the comparison by estimating paired differences and decomposing the value of the selected lists. The semi-synthetic response surfaces used in the separate individual-effect benchmark of \citet[Section~5.3]{diemert2021} play no role here.
+
+\section{Data and experimental design}\label{sec:data}
+
+\subsection{Sample construction}
+
+The public Criteo Uplift release pools several randomized incrementality experiments. It contains twelve anonymized features $X_i$, an eligibility assignment $T_i$, an indicator of actual exposure $D_i$, and two binary outcomes over a two-week window. The primary outcome $Y_i$ indicates a visit to the advertiser's website. The secondary outcome $C_i$ indicates a conversion. The release describes the features as measured at assignment \citep{diemert2021}. We exclude exposure and both outcomes from the input features used to rank candidates.
+
+The analysis uses all 13,979,592 records in the public archive. All twelve features are finite and the four indicators are binary. A contiguous prefix would yield a misleading sample because the first 100,000 rows all belong to the eligible arm. A random permutation of the complete file precedes the 60:20:20 split. Table~\ref{tab:sample} reports arm sizes and event counts. The split is by record. The released data do not identify campaigns for a separate experiment-level split.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Sample allocation and observed outcomes by experimental arm}\label{tab:sample}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Sample & Arm & Users & Visitors & Converters & Exposed\\ \midrule
+Training & Control & 1,257,641 & 48,073 & 2,410 & 0\\
+         & Eligible & 7,130,114 & 345,791 & 22,019 & 256,695\\
+Validation & Control & 419,899 & 15,955 & 776 & 0\\
+           & Eligible & 2,376,019 & 115,186 & 7,329 & 85,704\\
+Test & Control & 419,397 & 16,077 & 877 & 0\\
+     & Eligible & 2,376,522 & 115,847 & 7,363 & 85,813\\
+\bottomrule
+\end{tabular*}
+\tnote{Exposure indicates at least one recorded ad impression. Users remain in the arm to which they were assigned, including eligible users with no recorded exposure.}
+\end{table}
+
+The training sample supplies feature transformations and all fitted prediction functions. Validation selects the effect model with the highest estimated incremental visitor count at the 20\% quota. The test sample supplies the final policy estimates, decile comparisons and uncertainty calculations. Descriptive split statistics were inspected during data preparation. Test policy values played no role in selecting the focal model. All quotas use the same frozen scores.
+
+\subsection{Assignment diagnostics}\label{sec:balance}
+
+The published construction rebalances campaign-specific eligibility fractions to a common probability near 0.85 \citep{diemert2021}. To examine the pooled data, we calculate the standardized mean difference for each feature $j$,
+\begin{equation}
+ B_j=\frac{\bar X_{1j}-\bar X_{0j}}
+ {\{(s^2_{1j}+s^2_{0j})/2\}^{1/2}},
+ \label{eq:smd}
+\end{equation}
+where the first subscript denotes assignment. Figure~\ref{fig:balance} shows modest differences with similar directions across splits. The largest absolute test difference, for feature $f_3$, is 0.049. Its repetition across disjoint samples warrants further examination even though its magnitude is small. All splits come from one release, so the repeated pattern does not provide independent replication across campaigns.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.95\linewidth]{balance.pdf}
+\caption{Standardized differences in the twelve baseline features by sample. Positive values indicate larger eligible-arm means. The horizontal line denotes equality of arm means.}\label{fig:balance}
+\end{figure}
+
+A training-only gradient-boosted classifier predicts assignment with test area under the receiver operating characteristic curve of 0.5104. Its test log loss is 0.42233, compared with 0.42271 for the constant probability 0.85. The fitted 1st and 99th percentiles are 0.846 and 0.894. These diagnostics indicate considerable overlap alongside some predictability of assignment. In a large sample, weak associations with strong outcome predictors can still move an effect estimate appreciably. Section~\ref{sec:robust} examines this issue directly.
+
+\section{Methods}\label{sec:methods}
+\subsection{Potential outcomes and identification}
+
+For each user let $Y_i(t)$ denote the potential visit indicator under assignment $t\in\{0,1\}$. The observed outcome satisfies $Y_i=T_iY_i(1)+(1-T_i)Y_i(0)$. We assume that each user's potential outcomes are unaffected by other users' eligibility and that the delivery mechanism for eligible users remains stable across the allocations considered. This assumption could fail when campaigns share a binding auction budget.
+
+The population average treatment effect and conditional average treatment effect (CATE) are
+\begin{equation}
+ \tau=\E\{Y(1)-Y(0)\},\qquad
+ \tau(x)=\E\{Y(1)-Y(0)\mid X=x\}.
+ \label{eq:cate}
+\end{equation}
+Write $m_t(x)=\E(Y\mid T=t,X=x)$ and $e(x)=\Pr(T=1\mid X=x)$. Consistency, conditional exchangeability of assignment given $X$, and $0<e(X)<1$ imply $\tau(x)=m_1(x)-m_0(x)$. In the original randomized trials exchangeability follows within each design stratum. Applying this identity to the pooled release additionally requires that pooling and subsampling preserve exchangeability given the available features. The omitted campaign identifiers make this assumption difficult to check.
+
+We first report the unadjusted difference in means $\widehat\tau_{\rm DM}=\bar Y_1-\bar Y_0$ and estimated variance $s^2_1/n_1+s^2_0/n_0$, with $n_t$ and $s_t^2$ denoting arm size and sample variance. This is the direct experimental benchmark under marginal randomization. Under conditional exchangeability alone, standardization over the candidate covariate distribution may change the estimate.
+
+\subsection{Capacity-constrained policy value}
+
+Let $\pi(x)\in[0,1]$ denote the probability that a policy grants eligibility to a candidate with characteristics $x$. Deterministic policies take only the values zero and one. Define $V(\pi)$ as the mean outcome under the policy and $G(\pi)$ as the gain per $M=\sci$ candidates relative to universal exclusion:
+\begin{align}
+ V(\pi)&=\E\{\pi(X)Y(1)+(1-\pi(X))Y(0)\},\label{eq:value}\\
+ G(\pi)&=M\{V(\pi)-V(0)\}=M\E\{\pi(X)\tau(X)\}.
+ \label{eq:gain}
+\end{align}
+All candidates appear in the denominator. For instance, a one-percentage-point effect among the selected fifth of the population corresponds to 200 additional visitors per 100,000 candidates.
+
+Given a list of $n$ users and a quota $q$, the fixed-capacity problem for equal-cost slots is
+\begin{equation}
+ \max_{a_i\in\{0,1\}}\ \sum_{i=1}^n a_i\tau(X_i)
+ \quad\text{subject to}\quad \sum_{i=1}^n a_i=k,\qquad k=\operatorname{round}(qn).
+ \label{eq:budget}
+\end{equation}
+If a selected user's effect is smaller than an excluded user's, exchanging their assignments increases the objective while preserving $k$. Iteration yields an optimal ranking by decreasing true effect. Replacing unknown effects with fitted scores defines a feasible rule whose value must be evaluated out of sample. Under an upper bound alone, a nonpositive predicted effect can also justify leaving a slot unused. We examine this alternative separately.
+
+The random benchmark gives each candidate probability $k/n$ of eligibility. The response benchmark selects the $k$ largest estimated values of $m_1(x)$. The three uplift rules select the $k$ largest fitted effects. Ties follow the original random permutation, independent of outcomes. The primary estimand is $G(\pi_{\mathrm{sel},q})-G(\pi_{\resp,q})$ at $q=0.20$, where $\pi_{\mathrm{sel},q}$ uses the uplift model selected by validation.
+
+\subsection{Estimation of heterogeneous effects}\label{sec:models}
+
+\paragraph{T-learner.}
+Following \citet{kunzel2019}, we fit a LightGBM binary classifier separately in each arm. The score is $\widehat m_1(x)-\widehat m_0(x)$. Each classifier uses 100 boosting rounds, learning rate 0.07, a maximum of 31 leaves, and at least 200 observations per leaf. The eligible-arm model also defines the response benchmark. This shared fit holds the prediction of response under eligibility constant when comparing the T-learner with response targeting.
+
+\paragraph{Causal forest.}
+An honest forest uses separate observations for constructing splits and estimating within-leaf effects \citep{wager2018}. We use the heterogeneity criterion in the EconML generalized random forest implementation. For computational feasibility, we divide the randomly ordered training sample into eight disjoint blocks, fit 24 trees per block, and average the eight forest estimates. Each tree samples 80,000 records, allows a maximum depth of 11, and requires at least 100 observations per leaf. This construction is a blockwise ensemble. The uncertainty estimates below pertain to the value of its learned rule, rather than to the pointwise predictions of an individual tree.
+
+\paragraph{Treatment-agnostic representation network.}
+TARNet uses a shared representation $h_\theta(x)$ and treatment-specific logits $g_0$ and $g_1$ \citep{shalit2017}. Let $p_t(x)=\operatorname{logit}^{-1}\{g_t(h_\theta(x))\}$. We minimize the empirical binary cross-entropy over training observations,
+\begin{equation}
+ \mathcal L=-\frac{1}{n_{\rm tr}}\sum_{i\in\mathcal I_{\rm tr}}
+ \left[Y_i\log p_{T_i}(X_i)+(1-Y_i)\log\{1-p_{T_i}(X_i)\}\right].
+ \label{eq:loss}
+\end{equation}
+Only the output corresponding to observed assignment contributes to the loss. The score is $p_1(x)-p_0(x)$. The shared layers contain 64 and 32 rectified linear units, and each head has a 16-unit hidden layer. Inputs are standardized using training means and standard deviations and clipped at eight standard deviations. Adam optimization uses six epochs, a learning rate of 0.003 and batches of 8,192.
+
+The feature values enter all models numerically. The anonymous coding may impose artificial order on categorical features. All ranking models target visits. To evaluate conversions, we retain these rankings and estimate separate conversion regressions for the two arms. The resulting comparison measures transfer of a visit-oriented policy to a second outcome.
+
+\subsection{Off-policy evaluation and statistical inference}\label{sec:ope}
+
+We estimate the value in Equation~\eqref{eq:gain} using an augmented inverse probability weighted (AIPW) score. This approach uses outcome predictions for precision and reweights observed residuals to correct prediction errors \citep{dudik2011,athey2021}. For a held-out record, define
+\begin{align}
+ \score_i={}&\widehat m_1(X_i)-\widehat m_0(X_i)
+ +\frac{T_i\{Y_i-\widehat m_1(X_i)\}}{\widehat e(X_i)}
+ \nonumber\\[-2pt]
+ &-\frac{(1-T_i)\{Y_i-\widehat m_0(X_i)\}}{1-\widehat e(X_i)}.
+ \label{eq:aipw}
+\end{align}
+The primary specification uses $\widehat e(x)=0.85$. All policies share the same training-only LightGBM outcome regressions. Holding these functions fixed, conditional expectation of Equation~\eqref{eq:aipw} gives
+\begin{equation}
+ \E(\score\mid X)-\tau(X)=
+ (\widehat e-e)\left\{
+ \frac{\widehat m_1-m_1}{\widehat e}
+ +\frac{\widehat m_0-m_0}{1-\widehat e}\right\},
+ \label{eq:bias}
+\end{equation}
+where functions on the right are evaluated at $X$. The bias term vanishes if either the propensity is correct or both conditional means are correct. This property requires the identification conditions above. It cannot remove selection on an unobserved campaign characteristic that invalidates conditional exchangeability.
+
+For sample $\mathcal I$ of size $n$, the estimated gain and the paired contribution to a comparison of policies $\pi_a$ and $\pi_b$ are
+\begin{align}
+ \gain(\pi)&=\frac{M}{n}\sum_{i\in\mathcal I}\pi(X_i)\score_i,\label{eq:est}\\
+ Z_i(a,b)&=M\{\pi_a(X_i)-\pi_b(X_i)\}\score_i.\label{eq:pair}
+\end{align}
+The estimate of the difference is $\bar Z$, with standard error $s_Z/\sqrt{n}$. For two deterministic rules, users on whom both rules agree contribute zero. Computing separate independent-sample standard errors would discard the covariance between the two policy values.
+
+We select the uplift model maximizing Equation~\eqref{eq:est} in validation at $q=0.20$ before estimating test policy values. The main 95\% intervals use a normal approximation conditional on the fitted models, treating empirical ranking thresholds as fixed. A paired nonparametric bootstrap resamples test users 499 times and recalculates the exact quotas in each draw. The 2.5th and 97.5th percentiles assess sensitivity to the random thresholds. Neither calculation retrains the models or accounts for possible dependence within campaigns. Intervals are pointwise. Comparisons across additional quotas and outcomes are exploratory.
+
+\subsection{Sensitivity analyses}
+
+We compare the primary estimates with three alternatives. The first multiplies the unadjusted eligible-minus-control mean difference within the selected subgroup by $Mk/n$. The second uses inverse probability weighting (IPW) alone, obtained by setting both outcome models in Equation~\eqref{eq:aipw} to zero. The third retains outcome adjustment and estimates the propensity by a training-only LightGBM classifier. We clip fitted probabilities to $[0.025,0.975]$, which affects three test observations. These comparisons distinguish sensitivity to outcome adjustment from sensitivity to the common assignment probability.
+
+\section{Results}\label{sec:results}
+
+\subsection{Average effects of eligibility}
+
+Table~\ref{tab:ate} reports the differences in observed outcomes by assignment on the test sample. Eligible users visited at a rate of 4.875\%, compared with 3.833\% for controls. The difference is 1.041 percentage points (95\% CI, 0.977 to 1.106). The corresponding conversion difference is 0.101 percentage points. Training and validation estimates of the unadjusted visit difference are 1.027 and 1.048 percentage points, respectively.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Unadjusted intention-to-treat estimates in the test sample}\label{tab:ate}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Outcome & Control (\%) & Eligible (\%) & Effect (pp) & SE (pp) & 95\% CI (pp)\\ \midrule
+Visit & 3.833 & 4.875 & 1.041 & 0.033 & $[0.977,1.106]$\\
+Conversion & 0.209 & 0.310 & 0.101 & 0.008 & $[0.085,0.116]$\\
+\bottomrule
+\end{tabular*}
+\tnote{The test sample contains 419,397 control and 2,376,522 eligible users. Effects and intervals are in percentage points (pp). Differences use unrounded group means.}
+\end{table}
+
+Only 85,813 of 2,376,522 eligible test users (3.61\%) had a recorded impression. The observed visit rates among exposed and unexposed users were 41.36\% and 3.56\%, respectively. This descriptive gap of 37.80 percentage points illustrates the danger of conditioning on actual delivery. It compares different user populations and does not identify the causal effect of an impression.
+
+\subsection{Model selection and effect heterogeneity}
+
+TARNet attains the highest validation gain, 704.7 incremental visitors per 100,000 candidates at 20\% coverage. The causal forest and T-learner attain 689.8 and 670.9, respectively. This fixes TARNet as the focal rule for test evaluation. The ordering changes on the test sample, where the forest has a slightly higher point estimate (Table~\ref{tab:primary}). We retain the validation selection throughout.
+
+Figure~\ref{fig:deciles} groups test users into deciles by decreasing TARNet score. The highest decile has an estimated visit effect of 5.79 percentage points, compared with 0.75 in the second decile and 0.19 in the last. The top-minus-bottom difference is 5.59 points (95\% CI, 5.16 to 6.02). This contrast indicates substantial effect variation across score-defined groups. Analogous differences are 4.98 points for response targeting, 5.17 for the T-learner and 5.56 for the forest.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{deciles.pdf}
+\caption{Mean predicted and estimated visit effects by TARNet score decile. Circles show held-out AIPW estimates with pointwise 95\% intervals. Crosses show average predicted effects. Panel (b) expands the vertical scale to show departures from monotonicity among lower-ranked users.}\label{fig:deciles}
+\end{figure}
+
+The first decile's mean prediction of 5.88 points is close to its estimated effect. Calibration is weaker near zero. For example, the lowest decile has a negative mean prediction of $-0.11$ points, but its estimated effect is 0.19 points with an interval spanning zero. The ranking distinguishes a responsive upper tail more clearly than it distinguishes harmful from beneficial assignments at the bottom.
+
+\subsection{Primary comparison at 20\% coverage}\label{sec:main}
+
+Each deterministic rule selects 559,184 of the 2,795,919 test users. At this quota the TARNet policy generates 653.6 incremental visitors per 100,000 candidates relative to universal exclusion. Random eligibility generates 145.4, and response targeting generates 651.1. These estimates use the same score and denominator throughout Table~\ref{tab:primary}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Incremental visitors per 100,000 candidates at the primary 20\% quota}\label{tab:primary}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Rule & Gain & 95\% CI & TARNet minus rule & Paired 95\% CI\\ \midrule
+Random & 145.4 & $[134.8,156.0]$ & 508.2 & $[471.6,544.8]$\\
+Response & 651.1 & $[601.1,701.1]$ & 2.5 & $[-21.9,27.0]$\\
+T-learner & 642.9 & $[598.9,686.9]$ & 10.7 & $[-14.5,35.9]$\\
+Causal forest & 657.6 & $[610.0,705.3]$ & $-4.0$ & $[-26.4,18.3]$\\
+TARNet & 653.6 & $[608.4,698.8]$ & --- & ---\\
+\bottomrule
+\end{tabular*}
+\tnote{Gain is measured relative to excluding all candidates. The last two columns use the paired differences in Equation~\eqref{eq:pair}. TARNet was selected on validation data.}
+\end{table}
+
+The estimated value of targeting relative to random allocation is substantial. However, an advertiser already using a response model faces a much smaller estimated improvement of 2.5 visitors per 100,000. The interval allows both a loss of 21.9 and a gain of 27.0. This result does not establish equivalence. A formal equivalence test would require a prespecified margin tied to the value of additional visits and the costs of deploying the new policy.
+
+The paired difference between TARNet and the causal forest is $-4.0$ visitors per 100,000, with a 95\% interval from $-26.4$ to $18.3$. The difference relative to the T-learner also has an interval containing zero. The independent test comparison provides little evidence that a neural architecture improves upon both tree-based alternatives at the primary quota.
+
+\subsection{Variation with the eligibility quota}\label{sec:quota}
+
+Figure~\ref{fig:gain} displays cumulative gains from selecting progressively larger fractions of the candidate population. Coverage of the highest-scoring 10\% under TARNet generates 578.7 incremental visitors per 100,000 candidates. Increasing eligibility from 10\% to 20\% adds an estimated 74.9 visitors. Expanding coverage from 20\% to 100\% adds a further 73.3 across the remaining 80,000 slots. These are differences between nested allocations within the same ranking.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{gain.pdf}
+\caption{Cumulative incremental visitors under five eligibility rules. Each point estimates Equation~\eqref{eq:est} using the full test population as the denominator. Panel (b) magnifies the tightest quotas. All rules coincide at zero and universal eligibility by construction.}\label{fig:gain}
+\end{figure}
+
+At 10\% coverage, the response model yields 499.5 incremental visitors per 100,000. The paired TARNet advantage is 79.2 (95\% CI, 50.0 to 108.5). Its corresponding advantage over the causal forest is 11.9 ($-7.7$ to $31.4$). Thus the evidence at 10\% is stronger for switching from response targeting to an uplift rule than for choosing a particular uplift estimator.
+
+To evaluate variation in the advantage directly, we use each user's contribution $Z_i$ in Equation~\eqref{eq:pair} at the two quotas. The mean of $Z_i(0.10)-Z_i(0.20)$ is 76.7 visitors per 100,000 (pointwise 95\% CI, 48.9 to 104.4). This comparison accounts for overlapping lists and common outcomes. It is a post hoc contrast because the two-quota difference was investigated after examining the coverage curve.
+
+\subsection{Decomposition by policy disagreement}\label{sec:disagree}
+
+Let $A_q$ and $B_q$ be the sets selected by TARNet and response targeting at quota $q$. Both sets contain $k$ users, so their exclusive subsets have equal size $d_q=|A_q\setminus B_q|=|B_q\setminus A_q|$. Equation~\eqref{eq:pair} yields the exact sample identity
+\begin{equation}
+ \gain(A_q)-\gain(B_q)=
+ M\frac{d_q}{n}\left(
+ \overline{\score}_{A_q\setminus B_q}
+ -\overline{\score}_{B_q\setminus A_q}\right),
+ \label{eq:disagreement}
+\end{equation}
+where the bars denote averages in the indicated sets. A difference in value therefore requires both disagreement about eligibility and a difference in the effects among the users exchanged.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Users selected by both policies or by only one policy}\label{tab:disagreement}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Quota & Selected by & Users & Control visits (\%) & Lift (pp) & Contribution\\ \midrule
+10\% & Both & 189,608 & 33.08 & 6.961 & 472.0\\
+ & TARNet only & 89,984 & 5.29 & 3.315 & 106.7\\
+ & Response only & 89,984 & 31.86 & 0.853 & 27.4\\ \midrule
+20\% & Both & 429,495 & 20.27 & 4.081 & 626.9\\
+ & TARNet only & 129,689 & 1.37 & 0.576 & 26.7\\
+ & Response only & 129,689 & 13.64 & 0.522 & 24.2\\
+\bottomrule
+\end{tabular*}
+\tnote{Control visits are observed rates in the historical control arm of each subgroup. Lift is the mean AIPW score in percentage points. Contribution equals subgroup lift in probability units multiplied by its population share and 100,000. Unselected users contribute zero.}
+\end{table}
+
+At 10\% coverage, the users chosen exclusively by the response rule have a control visit rate of 31.86\%, compared with 5.29\% among users chosen exclusively by TARNet. The latter group has a much larger adjusted visit effect, 3.315 versus 0.853 percentage points (Table~\ref{tab:disagreement}). The shared group supplies 472.0 incremental visitors to each rule and cancels from the paired comparison. The estimated 79.2-visitor advantage comes entirely from the 89,984 exchanges.
+
+At 20\%, the number of exchanges actually increases to 129,689. Their effect difference falls to approximately 0.055 percentage points, leaving the two policies close in value. Equation~\eqref{eq:disagreement} therefore locates the observed change primarily in the composition of the exchanged groups. This is a descriptive decomposition of a fitted policy contrast. It does not establish a behavioral mechanism for individual users.
+
+\subsection{Secondary outcome: conversions}
+
+The test sample contains 8,240 converters. At the 20\% quota, the TARNet rule generates an estimated 83.3 incremental converters per 100,000 candidates, compared with 17.5 for random allocation and 84.2 for response targeting. The paired difference relative to response targeting is $-0.9$ (95\% CI, $-4.3$ to $2.5$). At 10\%, the corresponding difference is 6.5 (0.6 to 12.4). Figure~\ref{fig:contrast} reports both outcomes across the coverage grid. Because the visit model was selected on a different outcome, these comparisons assess the consequences of using an existing ranking for a secondary objective. They do not measure the best attainable conversion gain.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{contrasts.pdf}
+\caption{TARNet minus response targeting by quota. The vertical scale gives the paired difference per 100,000 candidates, with separate scales for visitors and converters. Circles and bars show the main estimates and pointwise 95\% intervals. Crosses substitute fitted assignment probabilities.}\label{fig:contrast}
+\end{figure}
+
+\subsection{Robustness to adjustment and sampling}\label{sec:robust}
+
+Table~\ref{tab:sens} shows that absolute gain estimates depend materially on adjustment. At universal eligibility the raw visit difference implies 1,041.3 additional visitors per 100,000. The primary AIPW estimate is 726.9, and the fitted-propensity version gives 720.6. This discrepancy is large relative to sampling uncertainty. Marginal randomization in the released sample would make all three estimators target the same population quantity in expectation. The observed discrepancy and the balance diagnostics in Section~\ref{sec:balance} weaken the case for taking a common propensity as an exact description of the published records.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Estimated incremental visitors per 100,000 under alternative estimators}\label{tab:sens}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Quota & Rule & Raw & IPW & AIPW, $e=0.85$ & AIPW, fitted $e$\\\midrule
+10\% & Response & 490.1 & 815.1 & 499.5 & 495.0\\
+     & TARNet & 596.2 & 931.1 & 578.7 & 572.9\\
+20\% & Response & 749.4 & 970.1 & 651.1 & 645.9\\
+     & TARNet & 763.1 & 993.5 & 653.6 & 648.0\\
+100\% & All rules & 1,041.3 & 1,041.2 & 726.9 & 720.6\\
+\bottomrule
+\end{tabular*}
+\tnote{Raw estimates use observed arm sizes within each selected subgroup. IPW uses the release-wide propensity without outcome adjustment. Both AIPW columns use the same arm-specific outcome models.}
+\end{table}
+
+The raw and IPW columns differ substantially for targeted subgroups. For instance, 242,497 of 279,592 users in the highest TARNet decile were eligible, an observed share of 86.73\%. The constant-probability IPW estimator weights their outcomes by $1/0.85$ and control outcomes by $1/0.15$. Consequently, it gives the selected controls less total weight than their realized fraction would warrant. When baseline visits are common in the selected group, even a modest imbalance can affect the difference of weighted totals. AIPW instead applies these weights to regression residuals. Its smaller sensitivity here is consistent with the outcome regressions capturing substantial predictable variation.
+
+The policy conclusions change less across the two adjusted specifications. Replacing the common propensity by fitted values changes the estimated advantage at 10\% from 79.2 to 78.0 and at 20\% from 2.5 to 2.1. The post hoc difference between these contrasts shifts from 76.7 to 75.9. Table~\ref{tab:boot} shows that re-estimating the ranking thresholds in paired bootstrap samples gives intervals close to the fixed-threshold approximation. These findings address specific sources of sensitivity. They do not establish that all remaining selection is captured by the twelve observed features.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Paired uncertainty estimates for TARNet relative to response targeting}\label{tab:boot}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Quota & Difference & Normal 95\% CI & Bootstrap 95\% CI\\\midrule
+10\% & 79.2 & $[50.0,108.5]$ & $[48.5,110.1]$\\
+20\% & 2.5 & $[-21.9,27.0]$ & $[-22.0,26.4]$\\
+\bottomrule
+\end{tabular*}
+\tnote{Units are incremental visitors per 100,000 candidates. Each of 499 bootstrap draws resamples the same users for both policies and fills both quotas again.}
+\end{table}
+
+\FloatBarrier
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Implications for targeting}
+
+The distinction between gains over random allocation and gains over an existing response model is consequential. At 20\%, attributing the entire advantage over random selection to treatment effect estimation would assign credit for approximately 508 visitors per 100,000 where the measured advantage over response targeting is about three. A response model already directs most opportunities to users with appreciable estimated effects in this sample.
+
+The disagreement analysis provides a more precise explanation than the overall similarity of the two rankings. The users admitted only by the response model at 10\% visit frequently in the control arm. They offer high expected observed response but relatively little incremental response. At 20\%, more users are exchanged, yet the average effects among those exchanged are similar. The quota determines which differences between models have practical consequences. This also explains why an area under a cumulative gain curve can be insufficient for choosing a policy at a particular capacity.
+
+A second distinction concerns the ability to rank users and the ability to estimate the sign of a small effect. With permission to leave slots unused, a TARNet policy restricted to positive predictions covers 60.66\% of candidates under a 100\% ceiling. Its estimated gain is 703.3 visitors per 100,000, compared with 726.9 under universal eligibility. The decline is consistent with the imperfect calibration in the lowest deciles. Without cost data, it is unclear whether the additional visits justify the extra slots.
+
+\subsection{Limitations and prospective validation}
+
+The largest identification concern is the difference between randomization within the original experiments and exchangeability in the pooled public data. Anonymization limits the interpretation of features, and missing campaign identifiers preclude stratification by advertiser. The test sample represents a random partition of the same release. Generalization to a new advertiser or a later time period remains untested. User-level confidence intervals may be too narrow if records share campaign shocks.
+
+The policy analysis also assumes that changing eligibility does not alter the delivery process for other users. A platform reallocating its budget to a smaller audience could change auction prices, bid frequency, or competition for impressions. Because the public file lacks transaction values and auction costs, the study estimates gains subject to a headcount constraint. It cannot establish a profit-maximizing budget or an advertising return on investment.
+
+A prospective experiment could randomly assign candidates to two policy arms, rank separately within each arm, and grant eligibility to the top 10\% in each list. A comparison of two-week visit rates across \emph{all} assigned candidates would estimate the policy contrast directly. Prespecifying conversions, spend, and revenue as additional outcomes would permit a separate economic assessment. If the two arms compete for a common auction budget, independent budget pools or market-level randomization would better align the design with the interference structure.
+
+\section{Conclusion}\label{sec:conclusion}
+
+In the Criteo experiments, predicted treatment effects identify a subgroup with substantial incremental response. At the primary 20\% eligibility quota, the selected rule improves markedly on random targeting but offers little measurable improvement over a response model. The exploratory 10\% comparison suggests a larger benefit because the two rules exchange groups with different average effects. This evidence supports a confirmatory comparison at tight capacity. It provides no general ranking of neural and forest estimators, and the sensitivity of absolute lift to adjustment warrants caution in extrapolating the gains.
+
+\section*{Data and computational reproducibility}
+The \href{https://github.com/maks-sh/scikit-uplift-data/releases/tag/criteo-v1}{public scikit-uplift mirror} distributes the complete 12-feature archive described by \citet{diemert2021}. The accompanying code verifies the archive checksum and uses seed 256 for the sample permutation and model fits, and seed 257 for the paired bootstrap. The analysis uses Python 3.11, LightGBM 4.6, EconML 0.16, and PyTorch 2.10. The empirical tables use the full release. All figures are generated from the accompanying aggregate estimates.
+
+\begin{singlespace}
+\small
+\setlength{\bibsep}{4pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{singlespace}
+\end{document}

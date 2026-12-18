@@ -1,0 +1,29 @@
+{
+  "source": "https://github.com/maks-sh/scikit-uplift-data/releases/download/criteo-v1/criteo.csv.gz",
+  "md5": "d2236769ef69e9be52556110102911ec",
+  "seed": 256,
+  "columns": [
+    "f0",
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6",
+    "f7",
+    "f8",
+    "f9",
+    "f10",
+    "f11",
+    "treatment",
+    "conversion",
+    "visit",
+    "exposure"
+  ],
+  "sizes": [
+    8387755,
+    2795918,
+    2795919
+  ],
+  "propensity": 0.8500622633827526
+}

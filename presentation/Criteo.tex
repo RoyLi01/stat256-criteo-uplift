@@ -1,0 +1,367 @@
+% Compile with pdflatex Criteo.tex twice in this directory.
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,array,graphicx}
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\definecolor{navy}{HTML}{173247}
+\definecolor{teal}{HTML}{087F83}
+\definecolor{muted}{HTML}{566572}
+\setbeamercolor{normal text}{fg=navy,bg=white}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par}
+\setbeamertemplate{footline}{\hfill{\scriptsize\color{muted}\insertframenumber}\hspace{8mm}\vspace{2mm}}
+\setbeameroption{hide notes}
+\newcommand{\key}[1]{{\color{teal}\bfseries #1}}
+\newcommand{\gap}{\par\vspace{3.5mm}}
+\newcommand{\src}[1]{\par\vspace{1.5mm}{\scriptsize\color{muted}#1}\par}
+\newcommand{\divider}[3]{\centering {\large\color{teal}Part #1}\par\vspace{4mm}{\Huge\bfseries\color{teal}#2}\par\vspace{5mm}{\large #3}\par}
+\newcommand{\I}{\mathbf{1}}
+\hypersetup{pdftitle={The Incremental Value of Treatment Effect Targeting in Online Advertising under Capacity Constraints},pdfauthor={Ruoyang Li}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\ci}[2]{$[#1,\,#2]$}
+\renewcommand{\arraystretch}{1.23}
+\begin{document}
+\begin{frame}[plain]
+\centering
+{\LARGE\bfseries The Incremental Value of\\[1mm] Treatment Effect Targeting in Online Advertising\\[1mm] under Capacity Constraints\par}
+\vspace{6mm}{\large Evidence from Randomized Advertising Experiments\par}
+\vspace{6mm}{\large\color{teal}Presented by Ruoyang Li\par}
+\vspace{2mm}{\small STAT 256 \quad Causal Inference\par}
+\note{Hello, I'm Ruoyang Li. Suppose an advertiser can reach only a fraction of its potential customers. Its current model is very good at predicting who will visit the website. Is there a reason to replace it with a model that estimates causal effects?\par I studied that question using Criteo's randomized advertising experiments. I'll show why the answer depends on how many people the advertiser can include in the campaign.}
+\end{frame}
+
+\begin{frame}{Who should get the available advertising slots?}
+An advertiser can make 20,000 of 100,000 users eligible for ads. How many extra visitors could it gain by changing whom it selects?
+\gap
+\renewcommand{\arraystretch}{1.55}
+\begin{tabular}{@{}l@{\hspace{6mm}}l@{}}
+\key{I. The experiment} & What did Criteo randomize?\\
+\key{II. Targeting rules} & How can we evaluate a new rule with past data?\\
+\key{III. Results} & When does targeting by estimated lift help?
+\end{tabular}
+\note{Imagine a list of one hundred thousand people and permission to include twenty thousand of them in an advertising campaign. We could draw names at random. We could use a model to find people who are most likely to visit. Or we could ask whose decision to visit is most likely to change because of the campaign.\par I want to know how many additional people would visit if we changed which names went on the list while keeping its size fixed.\par I'll first introduce the experiment. Then I'll explain how to evaluate a policy that the advertiser never actually ran. Finally, I'll compare the policies at twenty percent coverage and see what changes when we cut the number of slots in half.}
+\end{frame}
+
+\section{The experiment}
+\begin{frame}[plain]
+\divider{I}{The experiment}{What did Criteo randomize?}
+\note{Before looking at the data, let's consider a small example. It will give us two different ways to define a good customer for a campaign.}
+\end{frame}
+
+\begin{frame}{A likely visitor may need little encouragement}
+Suppose only one of two equally sized groups can enter a campaign.
+\gap\centering
+\begin{tabular}{@{}lrrr@{}}\toprule
+& \multicolumn{2}{c}{Probability of a visit} & \\
+\cmidrule(lr){2-3}
+Group & Without eligibility & With eligibility & Visit lift\\\midrule
+A & 30\% & \key{32\%} & 2 pp\\
+B & 5\% & 12\% & \key{7 pp}\\\bottomrule
+\end{tabular}
+\gap
+A response model selects A. An uplift model selects B.
+\gap
+\key{For 1,000 slots, that choice changes the expected gain from 20 to 70 visitors.}
+\src{Illustrative probabilities. One percentage point (pp) equals 0.01 in probability.}
+\note{Suppose there are two groups, each with a thousand people, and we can include only one group. These are hypothetical numbers.\par Start with the column labeled with eligibility. In group A, thirty-two percent would visit. In group B, only twelve percent would visit. If I want the largest number of visits among the people I select, group A looks like the clear choice.\par Now look one column to the left. Three hundred people in group A would have visited anyway. Including A changes the count from three hundred to three hundred and twenty. That gives us twenty additional visitors.\par For group B, the count changes from fifty to a hundred and twenty. That's seventy additional visitors. We gain fifty more people by selecting the group that looked less promising under the first criterion. The challenge with real data is that we never observe both outcomes for the same person.}
+\end{frame}
+
+\begin{frame}{Criteo randomized eligibility before the ad auction}
+The public data contain 13,979,592 user records from several advertising experiments.
+\gap
+\begin{tabular}{@{}l@{\hspace{5mm}}p{10.3cm}@{}}
+\key{Assignment $T$} & The advertiser could bid for the user or had to exclude them.\\[1mm]
+\key{Exposure $D$} & The user actually saw an ad. Delivery also depended on the auction.\\[1mm]
+\key{Outcomes} & A website visit or a conversion within two weeks.\\[1mm]
+\key{Features $X$} & Twelve anonymized characteristics recorded at assignment.
+\end{tabular}
+\gap
+\key{Only 3.61\% of eligible test users saw an ad.}
+\src{Diemert et al. (2021), Section 3. Test sample of 2,795,919 users.}
+\note{The Criteo data come from several randomized advertising experiments. Together they contain almost fourteen million records. I'll distinguish two events that are easy to confuse.\par The first is assignment. If a user is eligible, Criteo can bid to show that advertiser's ad. Users assigned to control are excluded. The second event is delivery. Even if the platform can bid, an opportunity has to occur, and the platform has to win the auction.\par Only about three point six percent of eligible users in my test sample actually saw an ad. That means dropping eligible users who never saw one would change the comparison substantially.\par I keep users in their assigned groups. My primary outcome is whether they visited within two weeks. I also look at conversions, and I use only the twelve baseline features to decide whom to select.}
+\end{frame}
+
+\begin{frame}{Eligible users visited at a rate 1.04 points higher}
+\centering
+\begin{tabular}{@{}lrrr@{}}\toprule
+Test outcome & Control & Eligible & Difference (95\% CI), pp\\\midrule
+Visit & 3.833\% & 4.875\% & $1.041\ [0.977,1.106]$\\
+Conversion & 0.209\% & 0.310\% & $0.101\ [0.085,0.116]$\\\bottomrule
+\end{tabular}
+\gap
+The intention-to-treat comparison retains everyone in their assigned arm.
+\[
+\widehat\tau_{\mathrm{DM}}=\overline{Y}_{T=1}-\overline{Y}_{T=0}.
+\]
+\key{The average difference tells us little about who would benefit most.}
+\src{Criteo test sample. Unadjusted differences use unrounded rates.}
+\note{Here's the starting point for the causal analysis. In the test sample, about three point eight percent of control users visited the site. The rate was about four point nine percent among eligible users. Subtracting the two gives a difference of about one percentage point.\par This is the intention-to-treat comparison. It includes whatever happens between becoming eligible and actually seeing an ad. That matches the action available to the platform when it makes the list.\par The conversion difference is much smaller, about a tenth of a percentage point. This is one reason I focus on visits first.\par These averages tell us what happened across the two arms. But to allocate a limited number of slots, we need to know how the effect varies across users.}
+\end{frame}
+
+\begin{frame}{What assumptions let us compare similar users?}
+Let $Y(1)$ and $Y(0)$ denote visits under eligibility and exclusion. The conditional average treatment effect (CATE) is
+\[
+\tau(x)=\E[Y(1)-Y(0)\mid X=x].
+\]
+\key{Identification.} Assume consistency, no interference, overlap and
+\[
+\{Y(1),Y(0)\}\perp\!\!\!\perp T\mid X .
+\]
+Criteo pooled several experiments. The released data omit campaign IDs, and some features differ slightly across arms.
+\gap
+\key{We check how much the results change after adjustment.}
+\src{Largest absolute standardized mean difference in the test sample: 0.049.}
+\note{I use Y of one for the visit outcome under eligibility and Y of zero for the outcome under exclusion. For users with the same observed characteristics, the average difference between those outcomes is the conditional average treatment effect, or CATE.\par To identify this effect, I assume comparable potential outcomes across assignments after conditioning on the features. We also need users in both arms, a well-defined intervention, and no interference between users.\par Why discuss these assumptions if the experiments were randomized? The public file combines multiple campaigns, and I can't see their identifiers. The largest standardized feature difference is about five hundredths of a standard deviation. That's small, but some differences repeat across the splits. I'll return to how much they matter when I compare the raw and adjusted estimates.}
+\end{frame}
+
+\section{Targeting rules}
+\begin{frame}[plain]
+\divider{II}{Targeting rules}{How can we evaluate a new rule with past data?}
+\note{We now have a treatment the advertiser can control and an outcome we can measure. The next step is to turn an estimated effect into a decision and evaluate that decision on fresh users.}
+\end{frame}
+
+\begin{frame}{Two rankings answer different questions}
+Define $m_t(x)=P(Y=1\mid T=t,X=x)$ for each assignment arm.
+\gap
+\key{Response targeting} ranks users by their predicted chance of visiting if eligible.
+\[
+ s_{\mathrm{response}}(x)=\widehat m_1(x)
+\]
+\key{Uplift targeting} ranks users by their predicted change in visit probability.
+\[
+ s_{\mathrm{uplift}}(x)=\widehat\tau(x)\approx m_1(x)-m_0(x)
+\]
+Both rules fill the same $k$ slots, assuming equal cost per eligible user.
+\src{The quota limits the number eligible for ads. Actual auction costs are unavailable.}
+\note{The first score estimates the probability of a visit under eligibility. This is the quantity that favored group A in the opening example. A response model sorts users by that probability and fills the available slots from the top of the list.\par The second score subtracts an estimate of what would happen under exclusion. Under our assumptions, that difference represents the incremental probability of a visit. This is the quantity that favored group B.\par If all slots have the same cost, the ranking argument is simple. Whenever somebody outside the list has a higher true effect than somebody inside, swapping them increases expected visits. We don't know those true effects, so the empirical question is whether the estimated ranking makes better swaps.}
+\end{frame}
+
+\begin{frame}{Three models estimate how visit lift varies across users}
+\key{T-learner.} Fit one LightGBM model per arm and subtract their visit probabilities. The eligible-arm model also supplies the response ranking.
+\gap
+\key{Causal forest.} Split users into groups with different effects. Use separate observations to choose splits and estimate effects in the leaves.
+\gap
+\key{TARNet.} Learn a shared representation of user characteristics and fit one output for each assignment arm.
+\[
+ x\longmapsto h(x)\longmapsto \{\widehat p_0(x),\widehat p_1(x)\},
+ \qquad \widehat\tau(x)=\widehat p_1(x)-\widehat p_0(x).
+\]
+\src{K\"unzel et al. (2019), Wager and Athey (2018), Shalit et al. (2017).}
+\note{I compared three ways to learn that second score.\par The T-learner trains two boosted tree models. One predicts visits among eligible users and the other predicts visits among controls. I subtract the probabilities. I also reuse the first model as the response benchmark, so the comparison tells us what we gain from adding the control prediction.\par The causal forest looks for splits that separate users with different treatment effects. It uses different observations to choose the splits and to estimate effects within the resulting groups. This is called honesty.\par TARNet is a neural network. Both arms share the first layers, and then each arm has its own output. Each training user contributes a loss only to the output for their assigned arm. Once the model is trained, I can compute both outputs for a new user and take their difference.}
+\end{frame}
+
+\begin{frame}{Validation selects the rule before the final comparison}
+\centering
+\begin{tabular}{@{}lrl@{}}\toprule
+Sample & Users & Purpose\\\midrule
+Training & 8,387,755 & Fit the models\\
+Validation & 2,795,918 & Choose an uplift model at 20\% coverage\\
+Test & 2,795,919 & Estimate policy gains and uncertainty\\\bottomrule
+\end{tabular}
+\gap
+\begin{tabular}{@{}lrrr@{}}\toprule
+ & T-learner & Causal forest & TARNet\\\midrule
+Validation gain & 670.9 & 689.8 & \key{704.7}\\\bottomrule
+\end{tabular}
+\gap
+\key{TARNet stays fixed for every test comparison.}
+\src{Gain measures extra visitors per 100,000 candidates relative to excluding everyone.}
+\note{I randomly shuffled the full release and split it into three samples. Sixty percent went to training. I used twenty percent for model selection and reserved the final twenty percent for evaluation.\par There are two different uses of twenty percent here. One describes how I split the data. The other is a business constraint, the fraction of people we are allowed to include within a given sample.\par At that quota, TARNet had the highest estimated gain on validation, about seven hundred and five extra visitors per hundred thousand candidates. I therefore kept TARNet as the focal model for every test comparison, even when another model had a higher test estimate.\par Let me explain how I calculated these gains from a historical experiment.}
+\end{frame}
+
+\begin{frame}{How can a past experiment evaluate a new policy?}
+The model chooses a list using only baseline features. Historical assignments give us eligible and control users within that list.
+\gap
+For each test user, combine the predicted lift with two weighted residuals.
+\[
+\widehat\Gamma_i=
+ \widehat m_1(X_i)-\widehat m_0(X_i)
+ +\frac{T_i\{Y_i-\widehat m_1(X_i)\}}{e}
+ -\frac{(1-T_i)\{Y_i-\widehat m_0(X_i)\}}{1-e}.
+\]
+\key{Augmented inverse probability weighting (AIPW)} uses observed outcomes to correct the predictions. The primary analysis sets $e=0.85$.
+\gap
+Each policy uses the same evaluation score $\widehat\Gamma_i$.
+\src{Dud\'ik, Langford and Li (2011). A second analysis estimates the propensity from $X$.}
+\note{Imagine sorting the test users and marking the top fifth. The ranking uses only their baseline features. When I uncover the historical assignments, there are both eligible and control users inside that group. Their observed outcomes let me check whether the group actually benefited.\par The equation gives a way to combine predictions with that experimental evidence. Start on the left with the difference between the two predicted visit probabilities. For someone in the eligible arm, add the difference between their actual and predicted outcomes, weighted by the inverse of the eligibility probability. For a control user, subtract the corresponding weighted residual.\par The public release has an eligibility share of about eighty-five percent. That means each control observation represents more people. I also fit a model for this probability as a sensitivity check.\par Every ranking is evaluated using the same score. A model can't win simply by predicting a larger effect for its own favorite users.}
+\end{frame}
+
+\begin{frame}{Only users chosen by one rule affect the comparison}
+Let $\pi_i=1$ if the rule selects user $i$, and zero otherwise. Gain relative to excluding everyone is
+\[
+ \widehat G(\pi)=\frac{100{,}000}{n}\sum_{i=1}^n\pi_i\widehat\Gamma_i.
+\]
+We average over \key{all candidates}. Under random selection, $\pi_i=k/n$.
+\gap
+For two lists $A$ and $B$, subtract their gains on the same test users.
+\[
+ \widehat G(A)-\widehat G(B)
+ =\frac{100{,}000}{n}\sum_{i=1}^n(A_i-B_i)\widehat\Gamma_i .
+\]
+\key{Users on both lists or neither list contribute zero to the difference.}
+\note{To get a policy value, multiply each person's evaluation score by an indicator that the policy selects them. Add those contributions and divide by the number of candidates, including the ones we leave out. Multiplying by a hundred thousand gives an interpretable population count.\par For a random allocation, I use each person's chance of being selected. That averages over the possible random lists.\par Now look at the second equation. Suppose two policies both select me. My contribution is identical, so it cancels. If neither selects me, I contribute zero to both. Only users chosen by exactly one rule can change the comparison.\par This also explains why I calculate uncertainty from paired differences. The two estimates share the same people, and treating them as independent would lose that information.}
+\end{frame}
+
+\section{Results}
+\begin{frame}[plain]
+\divider{III}{Results}{When does targeting by estimated lift help?}
+\note{Let's open the test sample. I'll first check whether the scores separate groups with different effects. Then I'll ask whether the separation is valuable enough to improve on the existing response model.}
+\end{frame}
+
+\begin{frame}{The highest-scoring tenth shows the largest visit lift}
+\centering
+\includegraphics[width=.88\linewidth]{figures/deciles.pdf}
+\par\key{The estimated visit effect falls from 5.79 to 0.75 points in the next decile.}
+\src{Test users ranked by predicted lift. Bars show pointwise 95\% confidence intervals.}
+\note{I sorted the test users by their TARNet score and divided them into ten equally sized groups. The users with the highest predicted effects are on the left. The height of each point is the adjusted effect estimated from their held-out outcomes.\par The first group stands out. Eligibility increases its estimated visit rate by about five point eight percentage points. For the next group the estimate is only three quarters of a point. Farther to the right, the effects are small, and the groups don't line up perfectly.\par So the model can identify a particularly responsive group. But we still need to ask whether a conventional prediction model would have found many of those same people. That's what the next table tests.}
+\end{frame}
+
+\begin{frame}{At 20\% coverage, the choice of benchmark matters}
+\centering
+Each rule allocates 559,184 slots in the test sample.
+\gap
+\begin{tabular}{@{}lrrr@{}}\toprule
+Rule & Gain & TARNet minus rule & Paired 95\% CI\\\midrule
+Random & 145.4 & \key{508.2} & \ci{471.6}{544.8}\\
+Response & 651.1 & \key{2.5} & \ci{-21.9}{27.0}\\
+T-learner & 642.9 & 10.7 & \ci{-14.5}{35.9}\\
+Causal forest & 657.6 & $-4.0$ & \ci{-26.4}{18.3}\\
+TARNet & 653.6 & --- & ---\\\bottomrule
+\end{tabular}
+\gap
+\key{Response targeting already captures most of the gain over random selection.}
+\src{Primary test comparison. All values are additional visitors per 100,000 candidates.}
+\note{This is the primary result. Each policy has exactly the same capacity. The gain column measures additional visitors per hundred thousand candidates compared with excluding everyone.\par Start at the bottom. TARNet gives about six hundred and fifty-four additional visitors. Now go to the first row. A random allocation gives about a hundred and forty-five. The difference is roughly five hundred and eight. That sounds like a strong case for targeting.\par But suppose the advertiser already ranks users by predicted visits. That rule gets about six hundred and fifty-one. The extra gain from switching to TARNet is only two and a half visitors. The paired interval runs from a loss of about twenty-two to a gain of twenty-seven.\par The forest actually has the highest point estimate here. Its difference from TARNet is also uncertain. I would be reluctant to claim a particular model architecture won this comparison.}
+\end{frame}
+
+\begin{frame}{Most of the estimated gain comes from the first 20\%}
+\centering
+\includegraphics[width=.88\linewidth]{figures/coverage.pdf}
+\par\key{TARNet gains 653.6 visitors at 20\% coverage and 726.9 at full coverage.}
+\src{AIPW estimates relative to universal exclusion. Every rule selects everyone at 100\%.}
+\note{The horizontal axis now varies the share of users we can include. The vertical axis measures cumulative extra visitors, always for the same population of a hundred thousand candidates.\par The dotted line is random allocation. Doubling the quota doubles its expected gain. Look at how differently the two targeted curves behave. The first ten thousand slots under TARNet account for about five hundred and seventy-nine extra visitors. The next ten thousand add about seventy-five. The remaining eighty thousand slots together add only about seventy-three.\par At the far right the curves must meet, because everyone is eligible. The interesting part is on the left, where we have to leave most users out. Let's look more closely at the gap between the two targeted curves.}
+\end{frame}
+
+\begin{frame}{TARNet gains ground when fewer slots are available}
+\centering
+Extra visitors from TARNet relative to response targeting
+\par\vspace{1mm}
+\includegraphics[width=.83\linewidth]{figures/differences.pdf}
+\par\key{At 10\%, the estimated advantage is 79.2 visitors per 100,000.}
+\src{Exploratory quota comparisons. Bars show pointwise 95\% intervals without multiplicity adjustment.}
+\note{Here I've subtracted the response policy from TARNet at each quota. A point above zero favors TARNet. The vertical bars give ninety-five percent intervals for each comparison.\par At twenty percent we see the small difference from the table. Move one point to the left, to ten percent. The gap increases to about seventy-nine additional visitors per hundred thousand candidates. The interval runs from about fifty to a hundred and eight. At five percent the gap is larger still.\par I examined several quotas, so these are exploratory comparisons. The intervals apply individually to each point. I wouldn't pick the biggest difference after looking at the plot and call it a confirmed optimum.\par What I can do is go back to the two lists and examine which users are responsible for that change.}
+\end{frame}
+
+\begin{frame}{Which users account for the 10\% advantage?}
+\centering
+At 10\% coverage, 189,608 users appear on both lists.\\
+Each rule chooses another 89,984 users whom the other rule leaves out.
+\gap
+\begin{tabular}{@{}llrrr@{}}\toprule
+Quota & Selected by & Users & Control visit rate & Adjusted lift\\\midrule
+10\% & TARNet only & 89,984 & 5.29\% & \key{3.315 pp}\\
+ & Response only & 89,984 & 31.86\% & \key{0.853 pp}\\\midrule
+20\% & TARNet only & 129,689 & 1.37\% & 0.576 pp\\
+ & Response only & 129,689 & 13.64\% & 0.522 pp\\\bottomrule
+\end{tabular}
+\gap
+\key{At 20\%, the rules exchange more users, but the two groups have similar lift.}
+\src{Post hoc decomposition. Control visit rates are unadjusted. Lift uses AIPW estimates.}
+\note{Remember that users on both lists cancel. At ten percent coverage, almost a hundred and ninety thousand test users are on both lists. Each rule also selects just under ninety thousand people whom the other rule leaves out.\par Look at the first two rows. Among people chosen only by the response model, almost thirty-two percent of controls visited anyway. Among people chosen only by TARNet, the control visit rate is about five percent.\par Now move to the last column. The TARNet-only group has an estimated lift of three point three percentage points. The response-only group has less than one point. That difference, weighted by the share of users exchanged, accounts for the seventy-nine extra visitors.\par At twenty percent, the policies actually exchange more people. But the two groups now have almost the same average effect. That's why the advantage largely disappears. This is a description of the fitted lists, and it can't tell us why any particular person responded.}
+\end{frame}
+
+\begin{frame}{Adjustment changes absolute gains more than the gap}
+\centering
+\begin{tabular}{@{}lrrr@{}}\toprule
+Visitors per 100,000 & Raw & AIPW, $e=0.85$ & AIPW, fitted $e(X)$\\\midrule
+Full coverage & 1,041.3 & 726.9 & 720.6\\
+TARNet at 20\% & 763.1 & 653.6 & 648.0\\
+Response at 20\% & 749.4 & 651.1 & 645.9\\\midrule
+Difference at 20\% & 13.6 & \key{2.5} & \key{2.1}\\
+Difference at 10\% & 106.1 & \key{79.2} & \key{78.0}\\\bottomrule
+\end{tabular}
+\gap
+The two adjusted comparisons agree closely. Missing campaign IDs limit how well we can assess selection in the pooled data.
+\src{Raw gains use subgroup differences in means. All differences use unrounded estimates.}
+\note{I want to return to the balance issue, because it affects how much confidence we should place in the numbers.\par In the first row, giving everyone eligibility implies roughly a thousand and forty-one extra visitors using the raw difference in means. After outcome adjustment, the estimate is closer to seven hundred and twenty-seven. That's a large change. A classifier predicting eligibility from the baseline features performed only slightly better than chance, but even small imbalances can matter when those features predict visits.\par In the last column I replace the common eligibility probability with a fitted one. The comparison at twenty percent changes from two and a half visitors to about two. At ten percent it changes from seventy-nine to seventy-eight.\par The adjusted comparisons are fairly stable. The absolute gain is more sensitive, and the missing campaign identifiers prevent a complete explanation of that discrepancy.}
+\end{frame}
+
+\begin{frame}{Do the same rankings improve conversions?}
+Keep the visit rankings fixed and measure conversions on the test sample.
+\gap\centering
+\begin{tabular}{@{}lrrr@{}}\toprule
+Quota & TARNet gain & Response gain & Difference (95\% CI)\\\midrule
+10\% & 79.8 & 73.3 & $6.5\ [0.6,12.4]$\\
+20\% & 83.3 & 84.2 & $-0.9\ [-4.3,2.5]$\\\bottomrule
+\end{tabular}
+\gap
+\key{At 20\%, the data show no clear conversion advantage for TARNet.}
+\gap
+Actual profit depends on auction costs and order values, which Criteo did not release.
+\src{Secondary outcome. Gains are additional converters per 100,000 candidates.}
+\note{So far I've measured success in visits. An advertiser might reasonably ask whether these users also convert.\par I kept the same lists and evaluated a different outcome. At twenty percent, both targeted policies produce about eighty-four additional converters per hundred thousand candidates. Their estimated difference is less than one converter in absolute value, and the interval includes zero.\par At ten percent, TARNet has an estimated advantage of about six and a half converters. This is a secondary result from a ranking designed for visits. I would want a new experiment powered for conversions before drawing a strong business conclusion.\par The file also lacks auction costs and order values. Without those quantities I can't turn the visitor or conversion estimates into a reliable profit figure.}
+\end{frame}
+
+\begin{frame}{The value of uplift targeting depends on capacity}
+\key{At 20\% coverage,} TARNet adds about 508 visitors per 100,000 over random allocation and only 2.5 over response targeting. The latter interval includes zero.
+\gap
+\key{At 10\% coverage,} the two rules exchange groups with different estimated effects. TARNet adds about 79 visitors per 100,000 over response targeting.
+\gap
+\key{A follow-up experiment} could randomly assign users to the two policies, select 10\% in each arm, and compare visit rates across all assigned users.
+\src{The 10\% result is exploratory. A prospective comparison should also record spend and revenue.}
+\note{Let me return to the advertiser's original decision. Should we replace a model that predicts visits with one that predicts the effect of advertising?\par At twenty percent coverage, I found a large gain over random allocation. But a response model already captures most of it. The data give little reason to replace that model just to improve visits at this quota.\par At ten percent, the users chosen by only one rule have quite different estimated effects. That's where I would run a follow-up experiment. I would randomly split candidates between the two policies, let each select ten percent of its own users, and compare visits across everyone assigned to each policy. I would also collect spending and revenue.\par The practical lesson is to compare policies at the capacity the advertiser actually faces, against the rule it already uses. Thank you.}
+\end{frame}
+
+\section{Backup}
+\begin{frame}{Backup: why does AIPW correct prediction errors?}
+Write $m_t=\E(Y\mid X,T=t)$ and $e=P(T=1\mid X)$. Condition on the training data and evaluate all functions at $X$.
+\[
+\E(\widehat\Gamma\mid X)-\tau(X)
+=(\widehat e-e)
+\left\{\frac{\widehat m_1-m_1}{\widehat e}
++\frac{\widehat m_0-m_0}{1-\widehat e}\right\}.
+\]
+\gap
+The bias vanishes if the assignment model is correct or if both arm means are correct.
+\gap
+\key{This result still requires exchangeability, consistency and overlap.}
+\src{Dud\'ik et al. (2011). The report derives the conditional bias in Equation (8).}
+\note{Take the conditional expectation of the score with the fitted models held fixed. The residual in each arm has expectation equal to the true conditional mean minus its prediction. Collecting terms gives this product. A correct propensity makes the first factor zero. If both conditional means are correct, the term in braces is zero. That is the double robustness property. Neither condition resolves a failure of exchangeability in the underlying data.}
+\end{frame}
+
+\begin{frame}{Backup: does re-estimating the cutoff change the result?}
+Each bootstrap draw resamples test users, ranks the same draw by both rules, and fills both quotas again. The fitted models stay fixed.
+\gap\centering
+\begin{tabular}{@{}lrrr@{}}\toprule
+Quota & Difference & Normal 95\% CI & Bootstrap 95\% CI\\\midrule
+10\% & 79.2 & \ci{50.0}{108.5} & \ci{48.5}{110.1}\\
+20\% & 2.5 & \ci{-21.9}{27.0} & \ci{-22.0}{26.4}\\\bottomrule
+\end{tabular}
+\gap
+\key{Both approaches give the same interpretation at each quota.}
+\src{499 paired resamples. Neither interval accounts for retraining or campaign-level clustering.}
+\note{I drew the test users with replacement four hundred and ninety-nine times. For each draw I re-ranked those same users using the frozen scores from both policies, then filled the quotas again. This allows the cutoff to change while preserving the dependence between the two policies. The bootstrap intervals are close to the normal intervals at both quotas. They don't include the variability from fitting new models or any shared shocks within an advertiser's campaign.}
+\end{frame}
+
+\begin{frame}{Selected references and public data}
+\small
+\key{Advertising experiments}\par
+\href{https://arxiv.org/abs/2111.10106}{Diemert et al. (2021). A Large Scale Benchmark for Individual Treatment Effect Prediction and Uplift Modeling.}
+\quad\href{https://github.com/maks-sh/scikit-uplift-data/releases/tag/criteo-v1}{\key{Public data archive}}
+\gap
+\key{Heterogeneous effects}\par
+\href{https://doi.org/10.1073/pnas.1804597116}{K\"unzel et al. (2019). Metalearners for estimating heterogeneous treatment effects using machine learning. \emph{PNAS}.}\par\smallskip
+\href{https://doi.org/10.1080/01621459.2017.1319839}{Wager and Athey (2018). Estimation and inference of heterogeneous treatment effects using random forests. \emph{JASA}.}\par\smallskip
+\href{https://proceedings.mlr.press/v70/shalit17a.html}{Shalit, Johansson and Sontag (2017). Estimating individual treatment effect. \emph{ICML}.}
+\gap
+\key{Policy evaluation}\par
+\href{https://arxiv.org/abs/1103.4601}{Dud\'ik, Langford and Li (2011). Doubly robust policy evaluation and learning. \emph{ICML}.}\par\smallskip
+\href{https://doi.org/10.3982/ECTA15732}{Athey and Wager (2021). Policy learning with observational data. \emph{Econometrica}.}
+\note{The Criteo paper describes the randomized experiments and the public release. I used its real visit outcomes. The method references cover the two-model approach, causal forests, TARNet, and doubly robust policy evaluation. The archive link leads to the public data used for this project.}
+\end{frame}
+\end{document}
